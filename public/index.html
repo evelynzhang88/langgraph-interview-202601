@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 智能面试系统</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0e17;
+      --bg-secondary: #111827;
+      --bg-tertiary: #1f2937;
+      --accent-cyan: #00d4ff;
+      --accent-purple: #a855f7;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --text-primary: #f9fafb;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --border-color: #374151;
+      --shadow-glow: 0 0 40px rgba(0, 212, 255, 0.15);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+    }
+
+    /* Animated Background */
+    .bg-pattern {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(ellipse at 20% 20%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(168, 85, 247, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(16, 185, 129, 0.05) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Header */
+    .header {
+      flex-shrink: 0;
+      text-align: center;
+      padding: 15px 0 20px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 15px;
+    }
+
+    .header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+      letter-spacing: 2px;
+    }
+
+    .header p {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      padding: 12px 0;
+      margin-bottom: 15px;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0.4;
+      transition: all 0.3s ease;
+    }
+
+    .status-item.active {
+      opacity: 1;
+    }
+
+    .status-item.completed {
+      opacity: 0.7;
+    }
+
+    .status-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .status-item.active .status-icon::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: inherit;
+      filter: blur(8px);
+      opacity: 0.5;
+    }
+
+    .status-icon.hr { background: linear-gradient(135deg, var(--accent-emerald), #059669); }
+    .status-icon.tech { background: linear-gradient(135deg, var(--accent-cyan), #0891b2); }
+    .status-icon.director { background: linear-gradient(135deg, var(--accent-purple), #7c3aed); }
+
+    .status-label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .status-item.active .status-label {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    /* Chat Area */
+    .chat-container {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-secondary);
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-glow);
+      overflow: hidden;
+    }
+
+    .chat-messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 25px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-messages::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-messages::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 3px;
+    }
+
+    .message {
+      display: flex;
+      margin-bottom: 20px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      justify-content: flex-end;
+    }
+
+    .message-content {
+      max-width: 75%;
+      padding: 15px 20px;
+      border-radius: 18px;
+      line-height: 1.6;
+      font-size: 0.95rem;
+      word-wrap: break-word;
+    }
+
+    .message.ai .message-content {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.user .message-content {
+      background: linear-gradient(135deg, var(--accent-cyan), #0891b2);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      margin-right: 12px;
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+
+    .message.user .message-avatar {
+      display: none;
+    }
+
+    .avatar-hr { background: linear-gradient(135deg, var(--accent-emerald), #059669); }
+    .avatar-tech { background: linear-gradient(135deg, var(--accent-cyan), #0891b2); }
+    .avatar-director { background: linear-gradient(135deg, var(--accent-purple), #7c3aed); }
+    .avatar-summary { background: linear-gradient(135deg, var(--accent-amber), #d97706); }
+
+    .message-content h2,
+    .message-content h3 {
+      color: var(--accent-cyan);
+      margin: 15px 0 10px;
+    }
+
+    .message-content h2:first-child,
+    .message-content h3:first-child {
+      margin-top: 0;
+    }
+
+    .message-content ul,
+    .message-content ol {
+      margin: 10px 0;
+      padding-left: 20px;
+    }
+
+    .message-content li {
+      margin: 5px 0;
+    }
+
+    .message-content blockquote {
+      border-left: 3px solid var(--accent-purple);
+      padding-left: 15px;
+      margin: 10px 0;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    .message-content hr {
+      border: none;
+      border-top: 1px solid var(--border-color);
+      margin: 20px 0;
+    }
+
+    .message-content code {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg-primary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+
+    .message-content pre {
+      background: var(--bg-primary);
+      padding: 15px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+
+    .message-content pre code {
+      background: none;
+      padding: 0;
+    }
+
+    /* Streaming cursor */
+    .streaming-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 18px;
+      background: var(--accent-cyan);
+      margin-left: 2px;
+      animation: blink 1s infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    /* Input Area */
+    .input-container {
+      flex-shrink: 0;
+      padding: 20px;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+    }
+
+    .input-wrapper {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .input-field {
+      flex: 1;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px 18px;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-family: inherit;
+      resize: none;
+      min-height: 50px;
+      max-height: 150px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-field:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+    }
+
+    .input-field::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-btn {
+      background: linear-gradient(135deg, var(--accent-cyan), #0891b2);
+      border: none;
+      border-radius: 12px;
+      width: 50px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      color: white;
+      font-size: 1.2rem;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Start Screen */
+    .start-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .start-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 50px;
+      text-align: center;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .start-icon {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      margin: 0 auto 25px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.4); }
+      50% { box-shadow: 0 0 0 15px rgba(0, 212, 255, 0); }
+    }
+
+    .start-card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .start-card p {
+      color: var(--text-secondary);
+      margin-bottom: 30px;
+      line-height: 1.6;
+    }
+
+    .name-input {
+      width: 100%;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-family: inherit;
+      margin-bottom: 20px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .name-input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .start-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent-cyan), #0891b2);
+      border: none;
+      border-radius: 12px;
+      padding: 16px 32px;
+      color: white;
+      font-size: 1.05rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .start-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0, 212, 255, 0.3);
+    }
+
+    .start-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .interview-steps {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 30px;
+      padding-top: 30px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .step {
+      text-align: center;
+    }
+
+    .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .step:nth-child(1) .step-num { background: linear-gradient(135deg, var(--accent-emerald), #059669); }
+    .step:nth-child(2) .step-num { background: linear-gradient(135deg, var(--accent-cyan), #0891b2); }
+    .step:nth-child(3) .step-num { background: linear-gradient(135deg, var(--accent-purple), #7c3aed); }
+
+    .step-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Chat Screen */
+    .chat-screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+    }
+
+    .chat-screen.active {
+      display: flex;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 10px;
+      }
+
+      .header h1 {
+        font-size: 1.5rem;
+      }
+
+      .status-bar {
+        gap: 20px;
+      }
+
+      .status-label {
+        display: none;
+      }
+
+      .message-content {
+        max-width: 85%;
+      }
+
+      .start-card {
+        padding: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+  <div class="grid-overlay"></div>
+
+  <div class="container">
+    <header class="header">
+      <h1>🤖 AI 智能面试系统</h1>
+      <p>多智能体协同面试 · 基于 LangGraph 构建</p>
+    </header>
+
+    <!-- Start Screen -->
+    <div id="startScreen" class="start-screen">
+      <div class="start-card">
+        <div class="start-icon">💼</div>
+        <h2>欢迎参加面试</h2>
+        <p>您将依次与 HR、技术面试官和技术总监进行交流。每位面试官会根据您的表现给出评价，最终系统将综合评估是否录用。</p>
+        <input type="text" id="candidateName" class="name-input" placeholder="请输入您的姓名" />
+        <button id="startBtn" class="start-btn" onclick="startInterview()">
+          开始面试
+        </button>
+        <div class="interview-steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-label">HR 面试</div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-label">技术面试</div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-label">总监面试</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chat Screen -->
+    <div id="chatScreen" class="chat-screen">
+      <div class="status-bar">
+        <div class="status-item active" id="status-hr">
+          <div class="status-icon hr">👔</div>
+          <span class="status-label">HR 面试</span>
+        </div>
+        <div class="status-item" id="status-tech">
+          <div class="status-icon tech">💻</div>
+          <span class="status-label">技术面试</span>
+        </div>
+        <div class="status-item" id="status-director">
+          <div class="status-icon director">👑</div>
+          <span class="status-label">总监面试</span>
+        </div>
+      </div>
+
+      <div class="chat-container">
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="input-container">
+          <div class="input-wrapper">
+            <textarea 
+              id="messageInput" 
+              class="input-field" 
+              placeholder="输入您的回答..."
+              rows="1"
+              onkeydown="handleKeyDown(event)"
+            ></textarea>
+            <button id="sendBtn" class="send-btn" onclick="sendMessage()">
+              ➤
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let sessionId = null;
+    let currentInterviewer = 'hr';
+    let isLoading = false;
+    let isComplete = false;
+
+    const chatMessages = document.getElementById('chatMessages');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const startScreen = document.getElementById('startScreen');
+    const chatScreen = document.getElementById('chatScreen');
+
+    // Auto-resize textarea
+    messageInput.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+    });
+
+    function handleKeyDown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      });
+    }
+
+    async function startInterview() {
+      const nameInput = document.getElementById('candidateName');
+      const startBtn = document.getElementById('startBtn');
+      const candidateName = nameInput.value.trim() || '候选人';
+      
+      startBtn.disabled = true;
+      startBtn.textContent = '正在连接...';
+
+      try {
+        const response = await fetch('/api/interview/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ candidateName })
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+          sessionId = data.sessionId;
+          currentInterviewer = data.currentInterviewer;
+          
+          startScreen.style.display = 'none';
+          chatScreen.classList.add('active');
+          
+          addMessage(data.message, 'ai', currentInterviewer);
+          updateStatus(currentInterviewer);
+        } else {
+          alert('启动面试失败：' + data.error);
+          startBtn.disabled = false;
+          startBtn.textContent = '开始面试';
+        }
+      } catch (error) {
+        alert('网络错误：' + error.message);
+        startBtn.disabled = false;
+        startBtn.textContent = '开始面试';
+      }
+    }
+
+    async function sendMessage() {
+      if (isLoading || isComplete) return;
+      
+      const message = messageInput.value.trim();
+      if (!message) return;
+
+      addMessage(message, 'user');
+      messageInput.value = '';
+      messageInput.style.height = 'auto';
+      
+      isLoading = true;
+      sendBtn.disabled = true;
+
+      // 创建流式消息容器
+      const streamingMessage = createStreamingMessage();
+
+      try {
+        const response = await fetch('/api/interview/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId, message })
+        });
+
+        if (!response.ok) {
+          throw new Error('请求失败');
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let fullContent = '';
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              const data = line.slice(6);
+              if (data === '[DONE]') {
+                // 流结束
+                continue;
+              }
+              try {
+                const parsed = JSON.parse(data);
+                if (parsed.type === 'content') {
+                  fullContent += parsed.content;
+                  updateStreamingMessage(streamingMessage, fullContent);
+                } else if (parsed.type === 'complete') {
+                  // 完成，更新状态
+                  if (parsed.isComplete) {
+                    isComplete = true;
+                    messageInput.disabled = true;
+                    messageInput.placeholder = '面试已结束';
+                    document.querySelectorAll('.status-item').forEach(item => {
+                      item.classList.remove('active');
+                      item.classList.add('completed');
+                    });
+                    finalizeStreamingMessage(streamingMessage, fullContent, 'summary');
+                  } else {
+                    currentInterviewer = parsed.currentInterviewer;
+                    updateStatus(currentInterviewer);
+                    finalizeStreamingMessage(streamingMessage, fullContent, currentInterviewer);
+                  }
+                } else if (parsed.type === 'error') {
+                  finalizeStreamingMessage(streamingMessage, '错误：' + parsed.error, 'system');
+                }
+              } catch (e) {
+                // 忽略解析错误
+              }
+            }
+          }
+        }
+
+        // 处理剩余 buffer
+        if (buffer.startsWith('data: ')) {
+          const data = buffer.slice(6);
+          if (data !== '[DONE]') {
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.type === 'content') {
+                fullContent += parsed.content;
+              }
+            } catch (e) {}
+          }
+        }
+
+        // 如果没有收到 complete 消息，手动完成
+        if (streamingMessage.querySelector('.streaming-cursor')) {
+          finalizeStreamingMessage(streamingMessage, fullContent, currentInterviewer);
+        }
+
+      } catch (error) {
+        finalizeStreamingMessage(streamingMessage, '网络错误：' + error.message, 'system');
+      }
+
+      isLoading = false;
+      sendBtn.disabled = false;
+    }
+
+    function createStreamingMessage() {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'message ai';
+      
+      const avatarClass = `avatar-${currentInterviewer}`;
+      const avatarIcon = getAvatarIcon(currentInterviewer);
+      
+      messageDiv.innerHTML = `
+        <div class="message-avatar ${avatarClass}">${avatarIcon}</div>
+        <div class="message-content"><span class="streaming-cursor"></span></div>
+      `;
+      
+      chatMessages.appendChild(messageDiv);
+      scrollToBottom();
+      return messageDiv;
+    }
+
+    function updateStreamingMessage(messageDiv, content) {
+      const contentDiv = messageDiv.querySelector('.message-content');
+      const cleanContent = cleanEvaluationJson(content);
+      contentDiv.innerHTML = formatMarkdown(cleanContent) + '<span class="streaming-cursor"></span>';
+      scrollToBottom();
+    }
+
+    function finalizeStreamingMessage(messageDiv, content, interviewer) {
+      const contentDiv = messageDiv.querySelector('.message-content');
+      const avatarDiv = messageDiv.querySelector('.message-avatar');
+      
+      // 更新头像
+      avatarDiv.className = `message-avatar avatar-${interviewer}`;
+      avatarDiv.textContent = getAvatarIcon(interviewer);
+      
+      // 移除光标，最终渲染
+      const cleanContent = cleanEvaluationJson(content);
+      contentDiv.innerHTML = formatMarkdown(cleanContent);
+      scrollToBottom();
+    }
+
+    function cleanEvaluationJson(message) {
+      // 移除评价 JSON 代码块，保留其他内容
+      return message.replace(/```json\s*\{[\s\S]*?"finished"[\s\S]*?\}\s*```/g, '').trim();
+    }
+
+    function addMessage(content, type, interviewer = '') {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${type}`;
+
+      let avatarHtml = '';
+      if (type === 'ai') {
+        const avatarClass = `avatar-${interviewer}`;
+        const avatarIcon = getAvatarIcon(interviewer);
+        avatarHtml = `<div class="message-avatar ${avatarClass}">${avatarIcon}</div>`;
+      }
+
+      // Simple markdown parsing
+      const formattedContent = formatMarkdown(content);
+
+      messageDiv.innerHTML = `
+        ${avatarHtml}
+        <div class="message-content">${formattedContent}</div>
+      `;
+
+      chatMessages.appendChild(messageDiv);
+      scrollToBottom();
+    }
+
+    function getAvatarIcon(interviewer) {
+      switch (interviewer) {
+        case 'hr': return '👔';
+        case 'tech': return '💻';
+        case 'director': return '👑';
+        case 'summary': return '📋';
+        default: return '🤖';
+      }
+    }
+
+    function formatMarkdown(text) {
+      if (!text) return '';
+      // Basic markdown formatting
+      return text
+        // Headers
+        .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+        .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+        // Bold
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        // Italic
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        // Code blocks
+        .replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+        // Inline code
+        .replace(/`(.*?)`/g, '<code>$1</code>')
+        // Blockquotes
+        .replace(/^> (.*$)/gm, '<blockquote>$1</blockquote>')
+        // Unordered lists
+        .replace(/^- (.*$)/gm, '<li>$1</li>')
+        // Horizontal rule
+        .replace(/^---$/gm, '<hr>')
+        // Line breaks
+        .replace(/\n/g, '<br>')
+        // Clean up list items
+        .replace(/(<li>.*<\/li>)(<br>)?/g, '$1')
+        .replace(/(<li>.*<\/li>)+/g, '<ul>$&</ul>');
+    }
+
+    function updateStatus(interviewer) {
+      document.querySelectorAll('.status-item').forEach(item => {
+        item.classList.remove('active');
+      });
+
+      const currentStatus = document.getElementById(`status-${interviewer}`);
+      if (currentStatus) {
+        currentStatus.classList.add('active');
+      }
+
+      // Mark previous interviewers as completed
+      const order = ['hr', 'tech', 'director'];
+      const currentIndex = order.indexOf(interviewer);
+      order.slice(0, currentIndex).forEach(prev => {
+        const prevStatus = document.getElementById(`status-${prev}`);
+        if (prevStatus) {
+          prevStatus.classList.add('completed');
+        }
+      });
+    }
+
+    // Focus input on load
+    document.getElementById('candidateName').focus();
+  </script>
+</body>
+</html>
