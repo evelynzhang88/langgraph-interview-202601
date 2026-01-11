@@ -42,7 +42,7 @@ npm install
 # 设置环境变量 (二选一)
 
 # 方式一：使用 DeepSeek（默认）
-export DEEPSEEK_API_KEY="sk-83c40afcc25c42699ca3356ae4c486b9"
+export DEEPSEEK_API_KEY="YOUR_DEEPSEEK_API_KEY"
 
 # 方式二：使用 OpenAI
 export OPENAI_API_KEY="your-openai-api-key"
